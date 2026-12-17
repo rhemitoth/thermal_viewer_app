@@ -1,0 +1,36 @@
+name: Build Windows installer
+
+on:
+  workflow_dispatch:      # lets you click "Run workflow" in the Actions tab
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Smoke test
+        run: python smoke_test.py
+
+      - name: Build app with PyInstaller
+        run: pyinstaller --noconfirm --windowed --name ThermalImageViewer thermal_viewer.py
+
+      - name: Build installer with Inno Setup
+        run: |
+          choco install innosetup -y --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: ThermalImageViewer-Setup
+          path: installer_output/ThermalImageViewer-Setup.exe

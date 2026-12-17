@@ -47,10 +47,8 @@ def read_raw_tiff(path):
     return arr.astype(float)
 
 
-def render_image(arr, title, out_path, flip=True, out_format="png"):
+def render_image(arr, title, out_path, out_format="png"):
     """Plot `arr` with the plasma colour scale and save it (6 x 4 in, 300 dpi)."""
-    if flip:
-        arr = arr[::-1]        # same orientation as the original R script
     fig = Figure(figsize=(6, 4))
     FigureCanvasAgg(fig)
     ax = fig.add_subplot(111)
@@ -67,7 +65,7 @@ def render_image(arr, title, out_path, flip=True, out_format="png"):
     fig.savefig(out_path, dpi=300, format=out_format, facecolor="white", **kwargs)
 
 
-def run_batch(in_dir, out_dir, out_format, flip, log, progress, cancelled):
+def run_batch(in_dir, out_dir, out_format, log, progress, cancelled):
     files = list_tiffs(in_dir)
     if not files:
         log("No .tif / .tiff files were found in the input folder.")
@@ -82,7 +80,7 @@ def run_batch(in_dir, out_dir, out_format, flip, log, progress, cancelled):
         try:
             arr = read_raw_tiff(os.path.join(in_dir, name))
             out_path = os.path.join(out_dir, os.path.splitext(name)[0] + ext)
-            render_image(arr, name, out_path, flip=flip, out_format=out_format)
+            render_image(arr, name, out_path, out_format=out_format)
             ok += 1
             log(f"[{i}/{len(files)}] {name}")
         except Exception as e:  # keep going if one file is bad
@@ -109,7 +107,6 @@ class App(tk.Tk):
         self.in_var = tk.StringVar(value=s.get("in", ""))
         self.out_var = tk.StringVar(value=s.get("out", ""))
         self.fmt_var = tk.StringVar(value=s.get("fmt", "PNG"))
-        self.flip_var = tk.BooleanVar(value=s.get("flip", False))
 
         pad = {"padx": 12, "pady": 6}
         frm = ttk.Frame(self, padding=8)
@@ -135,9 +132,7 @@ class App(tk.Tk):
         opts.grid(row=4, column=0, columnspan=3, sticky="w", **pad)
         ttk.Label(opts, text="Save as:").pack(side="left")
         ttk.Combobox(opts, textvariable=self.fmt_var, values=["PNG", "TIFF", "JPEG"],
-                     width=7, state="readonly").pack(side="left", padx=(6, 18))
-        ttk.Checkbutton(opts, text="Flip images upside-down (the old R script did this)",
-                        variable=self.flip_var).pack(side="left")
+                     width=7, state="readonly").pack(side="left", padx=(6, 0))
 
         btns = ttk.Frame(frm)
         btns.grid(row=5, column=0, columnspan=3, sticky="ew", **pad)
@@ -172,7 +167,7 @@ class App(tk.Tk):
         try:
             with open(SETTINGS_FILE, "w") as f:
                 json.dump({"in": self.in_var.get(), "out": self.out_var.get(),
-                           "fmt": self.fmt_var.get(), "flip": self.flip_var.get()}, f)
+                           "fmt": self.fmt_var.get()}, f)
         except Exception:
             pass
 
@@ -219,7 +214,6 @@ class App(tk.Tk):
             return
         self._save_settings()
         fmt = {"PNG": "png", "TIFF": "tiff", "JPEG": "jpeg"}[self.fmt_var.get()]
-        flip = self.flip_var.get()
 
         self.stop_flag.clear()
         self.run_btn.config(state="disabled")
@@ -234,7 +228,7 @@ class App(tk.Tk):
         def work():
             try:
                 ok, failed = run_batch(
-                    in_dir, out_dir, fmt, flip, self.log,
+                    in_dir, out_dir, fmt, self.log,
                     lambda i, n: self.q.put(("progress", (i, n))),
                     self.stop_flag.is_set)
                 self.q.put(("done", (ok, failed)))

@@ -9,7 +9,7 @@ os.makedirs(inp)
 Image.fromarray((np.random.rand(240, 320) * 3000 + 15000).astype("uint16")).save(
     os.path.join(inp, "a.tiff"), compression="tiff_lzw")
 for fmt in ("png", "tiff", "jpeg"):
-    ok, failed = tv.run_batch(inp, out, fmt, False, print, lambda i, n: None, lambda: False)
+    ok, failed = tv.run_batch(inp, out, fmt, print, lambda i, n: None, lambda: False)
     assert (ok, failed) == (1, 0), (fmt, ok, failed)
 app = tv.App(); app.update(); app.destroy()
 print("SMOKE TEST OK")
